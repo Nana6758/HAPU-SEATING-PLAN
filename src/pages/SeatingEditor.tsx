@@ -5,6 +5,22 @@ import { Plus, Trash2, Armchair, Users, LayoutGrid } from "lucide-react";
 import "./SeatingEditor.css";
 
 type StudentRecord = Record<string, string>;
+type ReadingPeriod =
+  | "Autumn 1"
+  | "Autumn 2"
+  | "Spring 1"
+  | "Spring 2"
+  | "Summer 1"
+  | "Summer 2";
+
+const READING_PERIODS: ReadingPeriod[] = [
+  "Autumn 1",
+  "Autumn 2",
+  "Spring 1",
+  "Spring 2",
+  "Summer 1",
+  "Summer 2",
+];
 
 interface Desk {
   id: number;
@@ -77,6 +93,18 @@ function getField(student: StudentRecord, heading: string): string {
   return key ? String(student[key] ?? "").trim() : "";
 }
 
+function getReadingSasAge(
+  student: StudentRecord,
+  period: ReadingPeriod,
+): string {
+  const classCode = getField(student, "Class");
+  const year = classCode.match(/^\s*(\d{1,2})/)?.[1];
+
+  if (!year) return "";
+
+  return getField(student, `SAS - ${period} - ${year} - Reading`);
+}
+
 function getStudentName(student: StudentRecord, index: number): string {
   return (
     getField(student, "Students") ||
@@ -136,6 +164,7 @@ function SeatingEditor() {
   const [printMode, setPrintMode] = useState<"quick" | "detailed" | null>(null);
 
   const students = (location.state as LocationState | null)?.students ?? [];
+  const [readingPeriod, setReadingPeriod] = useState<ReadingPeriod>("Autumn 2");
 
   const [desks, setDesks] = useState<Desk[]>(createInitialDesks);
   const [selectedDeskId, setSelectedDeskId] = useState<number | null>(null);
@@ -608,6 +637,22 @@ function SeatingEditor() {
                 placeholder="Enter class name..."
                 onChange={(event) => setClassName(event.target.value)}
               />
+
+              <label className="class-format-control">
+                Reading period
+                <select
+                  value={readingPeriod}
+                  onChange={(event) =>
+                    setReadingPeriod(event.target.value as ReadingPeriod)
+                  }
+                >
+                  {READING_PERIODS.map((period) => (
+                    <option key={period} value={period}>
+                      {period}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="class-format-control">
                 Size
                 <select
@@ -980,7 +1025,7 @@ function SeatingEditor() {
                     : "Empty seat";
 
                   const readingAge = student
-                    ? getField(student, "SAS - Autumn 2 - 10 - Reading")
+                    ? getReadingSasAge(student, readingPeriod)
                     : "";
 
                   const senStatus = student
@@ -1202,10 +1247,7 @@ function SeatingEditor() {
                   <h3>Student information</h3>
                   <p>
                     <strong>Reading Age:</strong>{" "}
-                    {getField(
-                      selectedStudent,
-                      "SAS - Autumn 2 - 10 - Reading",
-                    ) || "—"}
+                    {getReadingSasAge(selectedStudent, readingPeriod) || "—"}
                   </p>
                   <p>
                     <strong>SEN:</strong>{" "}
